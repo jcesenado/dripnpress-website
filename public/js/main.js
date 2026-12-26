@@ -156,7 +156,7 @@ $('#again').addEventListener('click', () => { showForm(); $('#order').scrollInto
 
 function loadTurnstile(sitekey) {
   if (!sitekey) return;
-  window.onTurnstileReady = () => { widget = window.turnstile.render('#turnstile', { sitekey, size: 'flexible', theme: 'light' }); };
+  window.onTurnstileReady = () => { widget = window.turnstile.render('#turnstile', { sitekey, size: $('#turnstile').clientWidth < 300 ? 'compact' : 'flexible', theme: 'light' }); };
   document.head.append(make('script', { src: 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstileReady', async: true }));
 }
 

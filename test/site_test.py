@@ -25,6 +25,11 @@ def run(b, name, w, h):
     ok(p.locator('.price .badge').count() == 16 and p.locator('.price b').count() == 0, f'{name}: 16 items with no live price say Request a Quote')
     order = p.evaluate("[...document.querySelectorAll('main > section')].map(s => s.className === 'proof' ? 'proof' : s.querySelector('h1,h2').innerHTML.replace(/<br>/g, ' ').replace(/<[^>]+>/g, ''))"); ok(order == ORDER, f'{name}: 11 sections in the approved order {order if order != ORDER else ""}')
     ok(p.inner_text('.strip') == STRIP and p.locator('.strip').bounding_box()['y'] < p.locator('#order-form').bounding_box()['y'], f'{name}: terms line sits above the form')
+    look = p.evaluate("""() => { const px = (e, k) => parseFloat(getComputedStyle(e)[k]), all = [...document.querySelectorAll('main > section')].filter(e => e.offsetHeight), bg = e => getComputedStyle(e).backgroundColor;
+      const main = all.filter(e => !/hero|proof/.test(e.className));
+      return { h1: px(document.querySelector('h1'), 'fontSize'), h2: Math.max(...[...document.querySelectorAll('h2')].map(e => px(e, 'fontSize'))), h3: Math.max(...[...document.querySelectorAll('main h3')].filter(e => e.offsetHeight).map(e => px(e, 'fontSize'))), pad: Math.min(...main.map(e => Math.min(px(e, 'paddingTop'), px(e, 'paddingBottom')))), same: all.filter((e, i) => i && bg(e) === bg(all[i - 1])).map(e => e.id), labels: main.filter(e => !e.querySelector('.eyebrow')).length, side: document.querySelector('.hero-copy').getBoundingClientRect().left } }""")
+    ok((look['h1'], look['h2'], look['h3']) == ((48, 32, 20) if phone else (112, 56, 24)), f"{name}: type sizes h1 {look['h1']:.0f}, h2 {look['h2']:.0f}, h3 {look['h3']:.0f}")
+    ok(look['pad'] >= (64 if phone else 96) and not look['same'] and not look['labels'], f"{name}: every section has {look['pad']:.0f}px of space, its own band and a label {look['same'] or ''}"); ok(look['side'] == 20 if phone else look['side'] >= 32, f"{name}: side margin {look['side']:.0f}px")
     # Gallery: hidden with 0 photos, back by itself with 1
     def gallery(): return p.locator('#work').is_visible(), p.locator('#nav-work').get_attribute('hidden') is None, p.get_attribute('#hero-link', 'href'), p.inner_text('#hero-link')
     g = gallery(); ok(g == (False, False, '#top-sellers', 'See top sellers'), f'{name}: no photos, so Our work and its links are hidden {g}')
@@ -36,6 +41,8 @@ def run(b, name, w, h):
     # Prices from the ERP reach the top sellers
     sql("update website_pricing set starts_at_php=123.5, published=true where slug='pull-up-banner'"); p.reload(); p.wait_for_timeout(900); ok('Starts at ₱123.50' in p.locator('.tiles li').nth(1).inner_text(), f'{name}: a published price shows on the top seller'); sql("update website_pricing set starts_at_php=null, published=false where slug='pull-up-banner'"); p.reload(); p.wait_for_timeout(900)
     if phone:
+        for small_w in (320, 360, 430): p.set_viewport_size({'width': small_w, 'height': h}); p.reload(); p.wait_for_timeout(900); fits(f'{small_w}px wide phone'); ok(p.evaluate("(() => { const f = document.querySelector('#turnstile').getBoundingClientRect(), c = document.querySelector('.order-main').getBoundingClientRect(); const w = document.querySelector('#turnstile > div')?.getBoundingClientRect().width || 0; return w <= f.width + 1 && f.right <= c.right && f.left >= c.left })()"), f'{name}: security check fits at {small_w}px')
+        p.set_viewport_size({'width': w, 'height': h}); p.reload(); p.wait_for_timeout(900)
         p.click('.menu-btn'); shot('menu'); fits('menu'); p.click('.menu-btn')
         small = p.evaluate("[...document.querySelectorAll('.btn,button,select,input:not(.sr):not([type=radio]):not([type=range])')].filter(e=>e.offsetHeight&&e.offsetHeight<40).map(e=>e.textContent||e.id)"); ok(not small, f'{name}: every button is easy to tap {small or ""}')
     # Quick order: errors first, then a full order
