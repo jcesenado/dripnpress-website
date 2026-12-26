@@ -79,7 +79,7 @@ function readOrder(form) {
   return { order_type: type, status: 'New', product_or_kit: product, quantity, date_needed: date, design_status: design,
     full_name: need('full_name', 150, 'Full name'), contact: need('contact', 200, 'Contact', 5), company_name: text('company_name', 150, 'Company name'),
     delivery_location: need('delivery_location', 500, 'Delivery location'), notes: text('notes', 4000, 'Notes'),
-    studio_summary: quick ? null : text('studio_summary', 4000, 'Studio summary') };
+    studio_summary: text('studio_summary', 4000, 'Studio summary') };
 }
 
 // The type comes from the file's own first bytes. Names and browser types can be faked.

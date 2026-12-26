@@ -30,7 +30,7 @@ export async function onRequestGet({ env, request, waitUntil }) {
   } catch (err) {
     console.error('site-data', err.message); // The page still works: every price shows as Request a Quote.
   }
-  const response = Response.json(body, { headers: { 'cache-control': body.live ? `public, max-age=${CACHE_SECONDS}` : 'no-store' } });
+  const response = Response.json(body, { headers: { 'cache-control': body.live ? `public, max-age=0, s-maxage=${CACHE_SECONDS}` : 'no-store' } });
   if (body.live) waitUntil(cache.put(key, response.clone()));
   return response;
 }

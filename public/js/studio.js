@@ -3,13 +3,13 @@ import { createProductRenderer } from './renderer.js';
 
 const $ = (s) => document.querySelector(s);
 const FB = ['front', 'back'];
-// order = the matching choice in the quote form
+// order = the matching choice in the quote form; quick = the matching top seller, when there is one
 const PRODUCTS = [
   { id: 'tshirt', name: 'T-shirt', type: 'garment', style: 'tee', order: 'Apparel & Caps' }, { id: 'polo', name: 'Polo shirt', type: 'garment', style: 'polo', order: 'Apparel & Caps' },
-  { id: 'jersey', name: 'Jersey', type: 'garment', style: 'jersey', order: 'Apparel & Caps' }, { id: 'jacket', name: 'Jacket', type: 'garment', style: 'jacket', order: 'Apparel & Caps' },
-  { id: 'hoodie', name: 'Hoodie', type: 'garment', style: 'hoodie', order: 'Apparel & Caps' }, { id: 'tote', name: 'Tote bag', type: 'tote', order: 'Bags' },
-  { id: 'banner', name: 'Pull-up banner', type: 'banner', views: ['front'], order: 'Pull-Up Banner' }, { id: 'poster', name: 'A4 sintra board', type: 'paper', views: ['front'], order: 'Sintra' },
-  { id: 'card', name: 'Card', type: 'paper', order: 'Trifold Brochures & Card Boxes' }, { id: 'mug', name: 'Mug', type: 'mug', order: 'Custom job' }, { id: 'lanyard', name: 'Lanyard', type: 'lanyard', order: 'Custom job' },
+  { id: 'jersey', name: 'Jersey', quick: 'Sublimation Varsity Jacket / Apparel', type: 'garment', style: 'jersey', order: 'Apparel & Caps' }, { id: 'jacket', name: 'Jacket', quick: 'Sublimation Varsity Jacket / Apparel', type: 'garment', style: 'jacket', order: 'Apparel & Caps' },
+  { id: 'hoodie', name: 'Hoodie', type: 'garment', style: 'hoodie', order: 'Apparel & Caps' }, { id: 'tote', name: 'Tote bag', quick: 'Non-Woven Eco / Tote Bag', type: 'tote', order: 'Bags' },
+  { id: 'banner', name: 'Pull-up banner', quick: 'Pull-Up Banner', type: 'banner', views: ['front'], order: 'Pull-Up Banner' }, { id: 'poster', name: 'A4 sintra board', quick: 'A4 Sintra Frame with Stand', type: 'paper', views: ['front'], order: 'Sintra' },
+  { id: 'card', name: 'Card', quick: 'Trifold Brochures & Card Boxes', type: 'paper', order: 'Trifold Brochures & Card Boxes' }, { id: 'mug', name: 'Mug', type: 'mug', order: 'Custom job' }, { id: 'lanyard', name: 'Lanyard', type: 'lanyard', order: 'Custom job' },
 ];
 const REGIONS = { garment: [340, 310, 320, 365], mug: [310, 354, 325, 280], tote: [320, 410, 360, 335], lanyard: [435, 180, 130, 560], paper: [290, 170, 420, 600], banner: [340, 150, 320, 610] };
 const COLORS = [['#ffffff', 'White'], ['#1a1a1a', 'Black'], ['#ff6a00', 'Orange'], ['#1f3a8a', 'Navy blue'], ['#b91c1c', 'Red'], ['#15803d', 'Green'], ['#9ca3af', 'Grey']];
@@ -103,7 +103,7 @@ export function startStudio({ use }) {
       const c = document.createElement('canvas'); c.width = used[0].image.width; c.height = used[0].image.height; c.getContext('2d').drawImage(used[0].image, 0, 0);
       const png = await new Promise((ok) => c.toBlob(ok, 'image/png')); file = png && png.size <= 25 * 1024 * 1024 ? new File([png], file.name.replace(/\.webp$/i, '') + '.png', { type: 'image/png' }) : null;
     }
-    use({ summary: lines.join('\n'), product: product.order, file });
+    await use({ summary: lines.join('\n'), product: product.order, quick: product.quick || '', file });
   };
 
   sync();

@@ -1,5 +1,5 @@
 """Browser and API test. LOCAL ONLY, TEST data. Usage: node test/local-server.mjs, then python3 test/site_test.py <url> <screenshot-folder>"""
-import io, os, sys, json, urllib.request, datetime
+import io, os, sys, json, subprocess, urllib.request, datetime
 from PIL import Image
 from playwright.sync_api import sync_playwright
 URL, OUT = sys.argv[1], sys.argv[2]; os.makedirs(OUT, exist_ok=True); bad = []
@@ -9,18 +9,32 @@ STATE = 'http://127.0.0.1:8799/__state'
 def state(post=None): return json.load(urllib.request.urlopen(urllib.request.Request(STATE, data=json.dumps(post).encode() if post else None)))
 def pic(fmt, size=(900, 600)): b = io.BytesIO(); Image.new('RGB', size, '#FF6A00').save(b, fmt); return b.getvalue()
 png, webp = pic('PNG'), pic('WEBP'); day = (datetime.date.today() + datetime.timedelta(days=20)).isoformat()
+ORDER = ['Big ideas. Bold prints.', 'proof', 'Top sellers', 'What we print', 'Our work', 'What clients say', 'Better as a set', 'See it before we print it', 'Start your print project', 'Good to know', 'Visit us']
+STRIP = 'No minimum order · 60% downpayment to start production · 3–5 business days standard turnaround'
+def sql(q): subprocess.run(['psql', '-d', os.environ.get('TEST_DB', 'v70_test'), '-qc', q], check=True)
 CLIP = "() => { const w = document.documentElement.clientWidth; return [...document.querySelectorAll('body *')].filter(e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && !e.closest('.sr') && !e.closest('#turnstile') && (r.right > w + 1 || r.left < -1) }).slice(0, 5).map(e => e.tagName + '.' + e.className).concat(document.documentElement.scrollWidth > w ? ['page scrolls sideways'] : []) }"
 def run(b, name, w, h):
     phone = w < 768; n0 = len(state()['rows'])
     c = b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=2 if phone else 1, is_mobile=phone, has_touch=phone); p = c.new_page(); errs = []
-    p.on('pageerror', lambda e: errs.append(str(e))); p.on('console', lambda m: errs.append(m.text) if m.type == 'error' and 'Content Security' in m.text else None)
+    p.on('pageerror', lambda e: errs.append(str(e))); p.on('console', lambda m: errs.append(m.text) if m.type == 'error' and 'Content Security' in m.text and '127.0.0.1:8799' not in m.text else None)
     p.goto(URL); p.wait_for_timeout(1200)
     shot = lambda n, full=False: p.screenshot(path=f'{OUT}/{name}-{n}.png', full_page=full)
     fits = lambda n: (lambda r: ok(not r, f'{name}: {n}, nothing cut off {r or ""}'))(p.evaluate(CLIP))
     fits('page fits'); shot('top')
     y = p.locator('.hero .btn-main').bounding_box(); ok(y['y'] + y['height'] <= h, f'{name}: main button shows without scrolling')
     ok(p.locator('.price .badge').count() == 16 and p.locator('.price b').count() == 0, f'{name}: 16 items with no live price say Request a Quote')
-    ok(p.locator('.gallery .empty').count() == 6, f'{name}: 6 empty gallery cards'); p.get_by_role('button', name='Sintra', exact=True).click(); ok(p.locator('.gallery li').count() == 1, f'{name}: gallery filter works'); p.get_by_role('button', name='All', exact=True).click()
+    order = p.evaluate("[...document.querySelectorAll('main > section')].map(s => s.className === 'proof' ? 'proof' : s.querySelector('h1,h2').innerHTML.replace(/<br>/g, ' ').replace(/<[^>]+>/g, ''))"); ok(order == ORDER, f'{name}: 11 sections in the approved order {order if order != ORDER else ""}')
+    ok(p.inner_text('.strip') == STRIP and p.locator('.strip').bounding_box()['y'] < p.locator('#order-form').bounding_box()['y'], f'{name}: terms line sits above the form')
+    # Gallery: hidden with 0 photos, back by itself with 1
+    def gallery(): return p.locator('#work').is_visible(), p.locator('#nav-work').get_attribute('hidden') is None, p.get_attribute('#hero-link', 'href'), p.inner_text('#hero-link')
+    g = gallery(); ok(g == (False, False, '#top-sellers', 'See top sellers'), f'{name}: no photos, so Our work and its links are hidden {g}')
+    sql("insert into website_portfolio(title,category,image_path,alt_text,published) values('TEST hidden','Bags','test/b.png','TEST',false)"); p.reload(); p.wait_for_timeout(900); ok(not p.locator('#work').is_visible(), f'{name}: an unpublished photo does not open the gallery')
+    sql("insert into website_portfolio(title,category,image_path,alt_text,published) values('TEST photo','Sintra','test/a.png','TEST',true)"); p.reload(); p.wait_for_timeout(900); g = gallery()
+    ok(g == (True, True, '#work', 'See our work') and p.locator('.gallery li').count() == 1, f'{name}: 1 published photo opens the gallery and its links'); fits('page with gallery')
+    p.get_by_role('button', name='Bags', exact=True).click(); ok(p.locator('.gallery .empty').count() == 1, f'{name}: a category with no photos shows a clean placeholder')
+    sql("delete from website_portfolio where title like 'TEST%'"); p.reload(); p.wait_for_timeout(900)
+    # Prices from the ERP reach the top sellers
+    sql("update website_pricing set starts_at_php=123.5, published=true where slug='pull-up-banner'"); p.reload(); p.wait_for_timeout(900); ok('Starts at ₱123.50' in p.locator('.tiles li').nth(1).inner_text(), f'{name}: a published price shows on the top seller'); sql("update website_pricing set starts_at_php=null, published=false where slug='pull-up-banner'"); p.reload(); p.wait_for_timeout(900)
     if phone:
         p.click('.menu-btn'); shot('menu'); fits('menu'); p.click('.menu-btn')
         small = p.evaluate("[...document.querySelectorAll('.btn,button,select,input:not(.sr):not([type=radio]):not([type=range])')].filter(e=>e.offsetHeight&&e.offsetHeight<40).map(e=>e.textContent||e.id)"); ok(not small, f'{name}: every button is easy to tap {small or ""}')
@@ -31,21 +45,27 @@ def run(b, name, w, h):
     def common(tag):
         p.fill('#f-quantity', '2'); p.fill('#f-date_needed', day); p.fill('#f-full_name', f'TEST P3 {name} {tag}'); p.fill('#f-contact', 'test-p3@test.invalid'); p.fill('#f-delivery_location', 'TEST pick up at the shop')
     def send():
-        p.wait_for_function("window.turnstile && turnstile.getResponse()", timeout=30000); p.dblclick('#send'); p.wait_for_selector('#done:not([hidden])', timeout=30000)
+        [p.wait_for_timeout(250) for _ in range(120) if not p.evaluate("Boolean(window.turnstile && turnstile.getResponse())")]; p.dblclick('#send'); p.wait_for_selector('#done:not([hidden])', timeout=30000)
     common('quick'); p.set_input_files('#f-artwork', files=[{'name': 'TEST-artwork.png', 'mimeType': 'image/png', 'buffer': png}]); p.select_option('#q-variant', '85 x 200 cm'); send(); p.wait_for_timeout(600); shot('done'); fits('confirmation')
     s = state(); r = s['rows'][0]
     ok(len(s['rows']) == n0 + 1 and r['ref_code'] == p.inner_text('#done-ref') and r['order_type'] == 'quick_order' and r['status'] == 'New' and r['product_or_kit'] == 'Pull-Up Banner (85 x 200 cm)', f'{name}: quick order saved once, reference {r["ref_code"]} shown')
     f = dict((k, (t, z)) for k, t, z in s['files']); ok(f.get('website-uploads/' + r['artwork_path']) == ['image/png', len(png)] or f.get('website-uploads/' + r['artwork_path']) == ('image/png', len(png)), f'{name}: artwork stored in website-uploads, byte for byte')
     ok('60%' in p.inner_text('#done') and '3–5' in p.inner_text('#done'), f'{name}: confirmation shows 60% downpayment and turnaround')
-    # Studio to quote
-    p.click('#again'); p.locator('#studio').scroll_into_view_if_needed(); p.select_option('#st-product', 'tote'); p.locator('#st-colors button').nth(1).click()
-    p.set_input_files('#st-file', files=[{'name': 'TEST logo.webp', 'mimeType': 'image/webp', 'buffer': webp}]); p.wait_for_selector('#st-place:not([hidden])'); p.evaluate("document.querySelector('.studio').scrollIntoView()"); p.wait_for_timeout(700); shot('studio'); fits('studio')
+    # Studio page to order form
+    def design(product):
+        p.goto(URL); p.wait_for_timeout(500); p.locator('.teaser .btn').click(); p.wait_for_url('**/studio'); p.wait_for_timeout(600)
+        p.select_option('#st-product', product); p.locator('#st-colors button').nth(1).click(); p.set_input_files('#st-file', files=[{'name': 'TEST logo.webp', 'mimeType': 'image/webp', 'buffer': webp}]); p.wait_for_selector('#st-place:not([hidden])')
+    design('tote'); p.evaluate('scrollTo(0,0)'); p.wait_for_timeout(300); shot('studio'); fits('studio page'); ok(p.locator('h1').count() == 1 and 'turnstile' not in p.content(), f'{name}: studio is its own page')
     ok(p.evaluate("getComputedStyle(document.querySelector('#canvas')).touchAction") == 'pan-y', f'{name}: a swipe over the studio scrolls the page')
-    p.click('#st-use'); p.wait_for_timeout(900); ok(p.input_value('#f-product_or_kit') == 'Bags' and 'Tote bag, Black' in p.inner_text('#summary-text') and p.inner_text('#art-name') == 'TEST logo.png', f'{name}: studio fills the quote and attaches the file')
+    p.click('#st-use'); p.wait_for_url('**/#order'); p.wait_for_timeout(1800); y = p.locator('#order-form').bounding_box()['y']; shot('handoff')
+    ok(p.input_value('#f-product_or_kit') == 'Bags' and 'Tote bag, Black' in p.inner_text('#summary-text') and p.inner_text('#art-name') == 'TEST logo.png' and 0 <= y < 200, f'{name}: design, file and summary arrive, and the form is on screen (top at {y:.0f}px)')
     p.select_option('#f-design_status', 'Ready to print'); common('quote'); p.fill('#f-notes', 'TEST <b>notes</b>'); shot('quote'); fits('quote form'); send(); r = state()['rows'][0]
     ok(r['order_type'] == 'quote' and r['studio_summary'].startswith('2D design: Tote bag, Black') and r['design_status'] == 'Ready to print' and r['notes'] == 'TEST <b>notes</b>', f'{name}: quote saved with the studio summary')
+    p.reload(); p.wait_for_timeout(900); ok(not p.locator('#summary-box').is_visible(), f'{name}: a sent design does not come back')
+    design('banner'); p.click('#st-use'); p.wait_for_url('**/#order'); p.wait_for_timeout(1500); p.locator('.modes label').first.click(); ok(p.input_value('#q-product') == 'Pull-Up Banner' and p.locator('#summary-box').is_visible(), f'{name}: Quick Order keeps the design too')
+    common('quick design'); send(); r = state()['rows'][0]; ok(r['order_type'] == 'quick_order' and (r['studio_summary'] or '').startswith('2D design: Pull-up banner, Black') and r['artwork_path'].endswith('.png'), f'{name}: Quick Order saved with the studio summary and file')
     ok(not errs, f'{name}: no script errors {errs[:3] or ""}')
-    p.goto(URL); p.wait_for_timeout(900); p.add_style_tag(content='.top{position:static!important}.order-side{position:static!important}'); shot('full', True); c.close()
+    p.goto(URL); p.wait_for_timeout(900); total = p.evaluate('document.documentElement.scrollHeight'); form = p.evaluate("document.querySelector('#order').offsetTop"); print(f'INFO {name}: page is {total}px, {total / h:.1f} screens; order section starts at screen {form / h:.1f}'); p.add_style_tag(content='.top{position:static!important}'); shot('full', True); c.close()
 
 def api(p):
     good = dict(order_type='quote', product_or_kit='Kits', quantity='5', date_needed=day, design_status='Ready to print', full_name='TEST P3 api', contact='test@test.invalid', delivery_location='TEST', **{'cf-turnstile-response': 'XXXX.DUMMY.TOKEN.XXXX'})

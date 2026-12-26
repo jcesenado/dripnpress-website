@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design studio | Drip &amp; Press Printing Co.</title>
+<meta name="description" content="Preview your artwork on shirts, bags, banners and more, then send the design with your order.">
+<meta name="theme-color" content="#111111">
+<meta property="og:title" content="Drip &amp; Press Printing Co."><meta property="og:description" content="Print to drip. Press to impress. Custom printing with no minimum order.">
+<link rel="icon" href="/favicon.png" type="image/png"><link rel="preload" href="/fonts/bebas.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/site.css"><script type="module" src="/js/studio-page.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap top-in">
+<a href="/" class="logo"><img src="/img/logo-white.png" width="1165" height="156" alt="Drip &amp; Press"></a>
+<button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+<nav id="nav" aria-label="Main"><a href="/#prints">What we print</a><a href="/#kits">Kits</a><a href="/studio" aria-current="page">Design studio</a><a href="/#visit">Visit us</a><a class="btn btn-line" href="/#order">Request a quote</a></nav>
+</div></header>
+
+<main id="main">
+<section id="studio" class="studio-page"><div class="wrap">
+<div class="head"><h1>See it before we print it</h1><p>Place your artwork on a product, then send the design with your order.</p></div>
+<div class="studio">
+<div class="stage"><canvas id="canvas" width="1000" height="1000" role="img" aria-label="Product preview"></canvas></div>
+<div class="tools">
+<label>Product<select id="st-product"></select></label>
+<fieldset class="seg" id="st-views"><legend>Side</legend></fieldset>
+<fieldset class="swatches" id="st-colors"><legend>Product color</legend></fieldset>
+<div><label class="file" for="st-file"><b id="st-file-name">Add your artwork</b><span>PNG, JPG or WebP, up to 10 MB</span></label><input id="st-file" class="sr" type="file" accept="image/png,image/jpeg,image/webp"></div>
+<div id="st-place" class="place" hidden>
+<label>Size<input type="range" id="st-scale" min="10" max="100"></label><label>Rotate<input type="range" id="st-rotation" min="-180" max="180"></label>
+<label>Left and right<input type="range" id="st-x" min="0" max="100"></label><label>Up and down<input type="range" id="st-y" min="0" max="100"></label>
+<button type="button" class="link" id="st-remove">Remove artwork from this side</button></div>
+<p id="st-msg" class="msg" role="status"></p>
+<div class="cta"><button type="button" class="btn btn-main" id="st-use" disabled>Use this design</button><button type="button" class="btn btn-line" id="st-save" disabled>Save preview</button></div>
+<p class="fine">Your artwork stays in this browser until you send your order.</p>
+</div></div></div></section>
+</main>
+<footer><div class="wrap foot"><img src="/img/logo-white.png" width="1165" height="156" alt="Drip &amp; Press" loading="lazy"><p class="foot-tag">Thoughtfully printed. Purposefully made.</p>
+<p class="foot-links"><a href="https://www.instagram.com/dripnpress" target="_blank" rel="noopener">Instagram</a><a href="https://www.tiktok.com/@dripnpress" target="_blank" rel="noopener">TikTok</a><a href="https://m.me/489058477618466" target="_blank" rel="noopener">Messenger</a><a href="mailto:dripnpress@gmail.com">Email</a></p>
+<p class="copy">© 2026 Drip &amp; Press Printing Co.</p></div></footer>
+</body></html>

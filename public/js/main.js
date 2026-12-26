@@ -1,15 +1,9 @@
-import { startStudio } from './studio.js';
+import './menu.js';
+import { readDesign, clearDesign } from './handoff.js';
 
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
 const make = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
-
-// Menu
-const menu = $('.menu-btn'), nav = $('#nav');
-const setMenu = (open) => { nav.classList.toggle('open', open); menu.setAttribute('aria-expanded', open); menu.textContent = open ? 'Close' : 'Menu'; };
-menu.addEventListener('click', () => setMenu(!nav.classList.contains('open')));
-nav.addEventListener('click', (e) => e.target.closest('a') && setMenu(false));
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && nav.classList.contains('open')) { setMenu(false); menu.focus(); } });
 
 // ── Live prices ──
 const peso = (n) => '₱' + Number(n).toLocaleString('en-PH', { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 });
@@ -36,9 +30,14 @@ function emptyCard(category) {
   return make('li', { className: 'empty' }, make('h3', { textContent: category }), make('p', { textContent: 'Photos of this work are on the way.' }), link);
 }
 function showWork() {
+  // The whole section stays hidden until the ERP has at least one published photo.
+  const any = photos.length > 0;
+  $('#work').hidden = $('#nav-work').hidden = !any;
+  $('#hero-link').textContent = any ? 'See our work' : 'See top sellers';
+  $('#hero-link').href = any ? '#work' : '#top-sellers';
   const list = photos.filter((p) => shown === 'All' || p.category === shown);
   const cards = list.map((p) => make('li', {}, make('img', { src: p.src, alt: p.alt, loading: 'lazy' }), make('p', {}, p.title, make('small', { textContent: p.category }))));
-  const missing = (shown === 'All' ? CATEGORIES : [shown]).filter((c) => !photos.some((p) => p.category === c));
+  const missing = shown !== 'All' && !list.length ? [shown] : [];
   $('.gallery').replaceChildren(...cards, ...missing.map(emptyCard));
   $$('.filters button').forEach((b) => b.setAttribute('aria-pressed', b.textContent === shown));
 }
@@ -63,7 +62,7 @@ const manilaToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Man
 function syncMode() {
   form.dataset.mode = mode();
   $('#send').textContent = mode() === 'quote' ? 'Send quote request' : 'Send quick order';
-  $('#summary-box').hidden = !summary;
+  $('#summary-box').hidden = !summary; $('#summary-text').textContent = summary;
   $('#form-error').hidden = true;
 }
 function syncVariants() { $('#q-variant').replaceChildren(...VARIANTS[$('#q-product').value].map((v) => make('option', { textContent: v }))); }
@@ -113,7 +112,7 @@ fileInput.addEventListener('change', () => {
   setArtwork(file);
 });
 $('#art-clear').addEventListener('click', () => setArtwork(null));
-$('#summary-clear').addEventListener('click', () => { summary = ''; syncMode(); });
+$('#summary-clear').addEventListener('click', () => { summary = ''; clearDesign(); syncMode(); });
 
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -127,7 +126,8 @@ form.addEventListener('submit', async (e) => {
   const quote = mode() === 'quote', data = new FormData(form);
   data.set('product_or_kit', quote ? $('#f-product_or_kit').value : `${$('#q-product').value} (${$('#q-variant').value})`);
   data.set('cf-turnstile-response', token);
-  if (quote) data.set('studio_summary', summary); else ['design_status', 'notes'].forEach((n) => data.delete(n));
+  if (summary) data.set('studio_summary', summary);
+  if (!quote) ['design_status', 'notes'].forEach((n) => data.delete(n));
   if (artwork) data.set('artwork', artwork, artwork.name);
   const button = $('#send'); sending = button.disabled = true; button.textContent = 'Sending...';
   try {
@@ -142,7 +142,7 @@ form.addEventListener('submit', async (e) => {
     $('#done-contact').textContent = data.get('contact').trim();
     $('.done h3').textContent = quote ? 'We have your request' : 'We have your order';
     form.hidden = true; $('#done').hidden = false; $('#done').focus({ preventScroll: true }); $('#done').scrollIntoView();
-    form.reset(); setArtwork(null); summary = ''; setMode(quote ? 'quote' : 'quick_order'); syncVariants();
+    form.reset(); setArtwork(null); summary = ''; clearDesign(); setMode(quote ? 'quote' : 'quick_order'); syncVariants();
   } catch (err) {
     formError(err instanceof TypeError ? 'We could not send your order. Check your connection and try again.' : err.message);
   } finally {
@@ -162,12 +162,26 @@ function loadTurnstile(sitekey) {
 
 syncVariants(); syncMode();
 $('#f-date_needed').min = manilaToday();
-startStudio({ use(design) {
-  summary = design.summary; showForm(); setMode('quote', design.product);
-  if (!$('#f-product_or_kit').value) $('#f-product_or_kit').value = 'Custom job';
-  if (design.file) setArtwork(design.file);
-  $('#summary-text').textContent = summary; form.scrollIntoView(); $('#f-quantity').focus({ preventScroll: true });
-} });
 
-fetch('/api/site-data').then((r) => r.json()).then((data) => { showPrices(data.pricing); photos = data.portfolio; showWork(); loadTurnstile(data.turnstile_site_key); })
+// A design made in /studio arrives with its file and summary. It opens as a quote; Quick Order keeps it too.
+async function takeDesign() {
+  const design = await readDesign();
+  if (!design || design.summary === summary) return;
+  summary = design.summary; showForm();
+  if (design.quick) { $('#q-product').value = design.quick; syncVariants(); }
+  setMode('quote', design.product);
+  if (design.file) setArtwork(design.file);
+  settle();
+}
+// Prices and photos load after the page and can push the form down. Bring the visitor back unless they already moved.
+let moved = false;
+for (const type of ['wheel', 'touchstart', 'keydown', 'pointerdown']) addEventListener(type, () => { moved = true; }, { once: true, passive: true });
+function settle() {
+  const target = !moved && /^#[\w-]+$/.test(location.hash) && $(location.hash);
+  if (target && !target.hidden) (location.hash === '#order' && summary ? form : target).scrollIntoView({ behavior: 'instant' });
+}
+takeDesign();
+addEventListener('pageshow', (e) => { if (e.persisted) takeDesign(); });
+
+fetch('/api/site-data').then((r) => r.json()).then((data) => { showPrices(data.pricing); photos = data.portfolio; showWork(); settle(); loadTurnstile(data.turnstile_site_key); })
   .catch(() => {}); // Prices stay as Request a Quote and the empty cards stay in place.

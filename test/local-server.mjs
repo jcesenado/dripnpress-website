@@ -43,7 +43,7 @@ http.createServer(async (req, res) => {
     res.writeHead(out.status, Object.fromEntries(out.headers)); return res.end(Buffer.from(await out.arrayBuffer()));
   }
   try {
-    const path = url.pathname === '/' ? '/index.html' : url.pathname, data = await readFile(new URL('../public' + path, import.meta.url));
+    const path = url.pathname === '/' ? '/index.html' : url.pathname === '/studio' ? '/studio.html' : url.pathname, data = await readFile(new URL('../public' + path, import.meta.url));
     res.writeHead(200, { 'content-type': types[path.split('.').pop()] || 'application/octet-stream', 'content-security-policy': csp }); res.end(data);
   } catch { res.writeHead(404); res.end(); }
 }).listen(PORT, () => console.log('ready'));
