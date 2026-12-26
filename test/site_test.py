@@ -1,0 +1,71 @@
+"""Browser and API test. LOCAL ONLY, TEST data. Usage: node test/local-server.mjs, then python3 test/site_test.py <url> <screenshot-folder>"""
+import io, os, sys, json, urllib.request, datetime
+from PIL import Image
+from playwright.sync_api import sync_playwright
+URL, OUT = sys.argv[1], sys.argv[2]; os.makedirs(OUT, exist_ok=True); bad = []
+def ok(c, m):
+    print(('PASS ' if c else 'FAIL ') + m); c or bad.append(m)
+STATE = 'http://127.0.0.1:8799/__state'
+def state(post=None): return json.load(urllib.request.urlopen(urllib.request.Request(STATE, data=json.dumps(post).encode() if post else None)))
+def pic(fmt, size=(900, 600)): b = io.BytesIO(); Image.new('RGB', size, '#FF6A00').save(b, fmt); return b.getvalue()
+png, webp = pic('PNG'), pic('WEBP'); day = (datetime.date.today() + datetime.timedelta(days=20)).isoformat()
+CLIP = "() => { const w = document.documentElement.clientWidth; return [...document.querySelectorAll('body *')].filter(e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && !e.closest('.sr') && !e.closest('#turnstile') && (r.right > w + 1 || r.left < -1) }).slice(0, 5).map(e => e.tagName + '.' + e.className).concat(document.documentElement.scrollWidth > w ? ['page scrolls sideways'] : []) }"
+def run(b, name, w, h):
+    phone = w < 768; n0 = len(state()['rows'])
+    c = b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=2 if phone else 1, is_mobile=phone, has_touch=phone); p = c.new_page(); errs = []
+    p.on('pageerror', lambda e: errs.append(str(e))); p.on('console', lambda m: errs.append(m.text) if m.type == 'error' and 'Content Security' in m.text else None)
+    p.goto(URL); p.wait_for_timeout(1200)
+    shot = lambda n, full=False: p.screenshot(path=f'{OUT}/{name}-{n}.png', full_page=full)
+    fits = lambda n: (lambda r: ok(not r, f'{name}: {n}, nothing cut off {r or ""}'))(p.evaluate(CLIP))
+    fits('page fits'); shot('top')
+    y = p.locator('.hero .btn-main').bounding_box(); ok(y['y'] + y['height'] <= h, f'{name}: main button shows without scrolling')
+    ok(p.locator('.price .badge').count() == 16 and p.locator('.price b').count() == 0, f'{name}: 16 items with no live price say Request a Quote')
+    ok(p.locator('.gallery .empty').count() == 6, f'{name}: 6 empty gallery cards'); p.get_by_role('button', name='Sintra', exact=True).click(); ok(p.locator('.gallery li').count() == 1, f'{name}: gallery filter works'); p.get_by_role('button', name='All', exact=True).click()
+    if phone:
+        p.click('.menu-btn'); shot('menu'); fits('menu'); p.click('.menu-btn')
+        small = p.evaluate("[...document.querySelectorAll('.btn,button,select,input:not(.sr):not([type=radio]):not([type=range])')].filter(e=>e.offsetHeight&&e.offsetHeight<40).map(e=>e.textContent||e.id)"); ok(not small, f'{name}: every button is easy to tap {small or ""}')
+    # Quick order: errors first, then a full order
+    p.locator('.tiles .btn').nth(1).click(); p.wait_for_timeout(700); ok(p.input_value('#q-product') == 'Pull-Up Banner' and '85 x 200 cm' in p.inner_text('#q-variant'), f'{name}: Quick order opens with the chosen item')
+    p.click('#send'); ok(p.locator('.err').count() == 6, f'{name}: empty form explains 6 missing details'); shot('errors'); fits('form errors')
+    p.set_input_files('#f-artwork', files=[{'name': 'x.exe', 'mimeType': 'application/octet-stream', 'buffer': b'MZ'}]); ok('Use a PNG' in p.inner_text('#order-form'), f'{name}: wrong file type refused')
+    def common(tag):
+        p.fill('#f-quantity', '2'); p.fill('#f-date_needed', day); p.fill('#f-full_name', f'TEST P3 {name} {tag}'); p.fill('#f-contact', 'test-p3@test.invalid'); p.fill('#f-delivery_location', 'TEST pick up at the shop')
+    def send():
+        p.wait_for_function("window.turnstile && turnstile.getResponse()", timeout=30000); p.dblclick('#send'); p.wait_for_selector('#done:not([hidden])', timeout=30000)
+    common('quick'); p.set_input_files('#f-artwork', files=[{'name': 'TEST-artwork.png', 'mimeType': 'image/png', 'buffer': png}]); p.select_option('#q-variant', '85 x 200 cm'); send(); p.wait_for_timeout(600); shot('done'); fits('confirmation')
+    s = state(); r = s['rows'][0]
+    ok(len(s['rows']) == n0 + 1 and r['ref_code'] == p.inner_text('#done-ref') and r['order_type'] == 'quick_order' and r['status'] == 'New' and r['product_or_kit'] == 'Pull-Up Banner (85 x 200 cm)', f'{name}: quick order saved once, reference {r["ref_code"]} shown')
+    f = dict((k, (t, z)) for k, t, z in s['files']); ok(f.get('website-uploads/' + r['artwork_path']) == ['image/png', len(png)] or f.get('website-uploads/' + r['artwork_path']) == ('image/png', len(png)), f'{name}: artwork stored in website-uploads, byte for byte')
+    ok('60%' in p.inner_text('#done') and '3–5' in p.inner_text('#done'), f'{name}: confirmation shows 60% downpayment and turnaround')
+    # Studio to quote
+    p.click('#again'); p.locator('#studio').scroll_into_view_if_needed(); p.select_option('#st-product', 'tote'); p.locator('#st-colors button').nth(1).click()
+    p.set_input_files('#st-file', files=[{'name': 'TEST logo.webp', 'mimeType': 'image/webp', 'buffer': webp}]); p.wait_for_selector('#st-place:not([hidden])'); p.evaluate("document.querySelector('.studio').scrollIntoView()"); p.wait_for_timeout(700); shot('studio'); fits('studio')
+    ok(p.evaluate("getComputedStyle(document.querySelector('#canvas')).touchAction") == 'pan-y', f'{name}: a swipe over the studio scrolls the page')
+    p.click('#st-use'); p.wait_for_timeout(900); ok(p.input_value('#f-product_or_kit') == 'Bags' and 'Tote bag, Black' in p.inner_text('#summary-text') and p.inner_text('#art-name') == 'TEST logo.png', f'{name}: studio fills the quote and attaches the file')
+    p.select_option('#f-design_status', 'Ready to print'); common('quote'); p.fill('#f-notes', 'TEST <b>notes</b>'); shot('quote'); fits('quote form'); send(); r = state()['rows'][0]
+    ok(r['order_type'] == 'quote' and r['studio_summary'].startswith('2D design: Tote bag, Black') and r['design_status'] == 'Ready to print' and r['notes'] == 'TEST <b>notes</b>', f'{name}: quote saved with the studio summary')
+    ok(not errs, f'{name}: no script errors {errs[:3] or ""}')
+    p.goto(URL); p.wait_for_timeout(900); p.add_style_tag(content='.top{position:static!important}.order-side{position:static!important}'); shot('full', True); c.close()
+
+def api(p):
+    good = dict(order_type='quote', product_or_kit='Kits', quantity='5', date_needed=day, design_status='Ready to print', full_name='TEST P3 api', contact='test@test.invalid', delivery_location='TEST', **{'cf-turnstile-response': 'XXXX.DUMMY.TOKEN.XXXX'})
+    def post(art=None, headers=None, **k):
+        m = {a: v for a, v in {**good, **k}.items() if v is not None}
+        if art: m['artwork'] = {'name': art[0], 'mimeType': 'x/y', 'buffer': art[1]}
+        r = p.request.post(URL + 'api/submit-order', multipart=m, headers=headers or {}); return r.status, r.json()
+    n = len(state()['rows']); nf = len(state()['files'])
+    ok(post(**{'cf-turnstile-response': None})[0] == 403, 'api: no security check, refused')
+    ok(post(headers={'origin': 'https://evil.example'})[0] == 403, 'api: another website, refused')
+    ok(post(('a.png', b'<script>alert(1)</script>'))[0] == 415, 'api: a script renamed to .png, refused')
+    ok(post(('a.pdf', b'\x89PNG\r\n\x1a\n' + b'0' * (25 * 1024 * 1024)))[0] == 413, 'api: file over 25 MB, refused')
+    for k, v in dict(quantity='0', date_needed='2020-01-01', full_name='', contact='', delivery_location='', product_or_kit='', design_status='x', order_type='gift').items(): ok(post(**{k: v})[0] == 422, f'api: bad {k}, refused')
+    ok(post(order_type='quick_order')[0] == 422, 'api: quick order without artwork, refused')
+    ok(post(notes='x' * 4001)[0] == 422, 'api: notes too long, refused')
+    ok(len(state()['rows']) == n and len(state()['files']) == nf, 'api: nothing saved by any refused request')
+    s, b = post(('TEST.ai', b'%PDF-1.5 TEST'), status='Converted', artwork_path='x', converted_quotation_id='y', ref_code='WEB-HACK'); r = state()['rows'][0]
+    ok(s == 201 and r['status'] == 'New' and r['artwork_path'].endswith('.ai') and r['ref_code'].startswith('WEB-20'), 'api: AI file accepted; extra fields from a visitor are ignored')
+    state({'failInsert': True}); nf = len(state()['files']); s, b = post(('a.png', png)); state({'failInsert': False})
+    ok(s == 502 and 'Nothing was sent' in b['error'] and len(state()['files']) == nf, 'api: if saving fails, the uploaded file is removed')
+with sync_playwright() as pw:
+    b = pw.chromium.launch(); run(b, 'desktop-1280', 1280, 800); run(b, 'phone-375', 375, 812); api(b.new_page()); b.close()
+print('RESULT:', 'all passed' if not bad else f'{len(bad)} failed'); sys.exit(bool(bad))

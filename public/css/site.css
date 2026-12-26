@@ -1,0 +1,142 @@
+@font-face{font-family:"Bebas Neue";src:url(/fonts/bebas.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Inter;src:url(/fonts/inter-ext.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0100-02FF,U+1E00-1EFF,U+20A0-20CF}
+@font-face{font-family:Inter;src:url(/fonts/inter.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F,U+2122}
+:root{--ink:#111;--paper:#fff;--orange:#FF6A00;--grey:#5c5c5c;--line:#d9d9d9;--soft:#f3f3f3;--gap:clamp(16px,2.4vw,32px)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:72px;-webkit-text-size-adjust:100%}
+body{margin:0;font:400 16px/1.55 Inter,system-ui,sans-serif;color:var(--ink);background:var(--paper)}
+img,svg,canvas{display:block;max-width:100%}
+img{height:auto}
+ul,ol,dl,dd,figure,blockquote,p,h1,h2,h3,fieldset{margin:0;padding:0}
+ul{list-style:none}fieldset{border:0;min-width:0}
+h1,h2,h3{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;text-transform:uppercase;line-height:.95;text-wrap:balance}
+h2{font-size:clamp(44px,6.4vw,84px)}h3{font-size:30px;line-height:1}
+.wrap{width:min(1200px,100% - 2*var(--gap));margin-inline:auto}
+.pad{padding-block:clamp(64px,9vw,120px)}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip{position:absolute;left:0;top:0;transform:translateY(-120%);background:#fff;padding:12px;z-index:20}.skip:focus{transform:none}
+:focus-visible{outline:3px solid var(--orange);outline-offset:3px}
+.sr:focus-visible+*,.file:has(+.sr:focus-visible){outline:3px solid var(--orange);outline-offset:3px}
+[hidden]{display:none!important}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border:2px solid;font:500 16px/1.2 Inter,sans-serif;text-decoration:none;text-align:center;cursor:pointer;background:none;color:inherit;border-radius:0}
+.btn-main{background:var(--orange);border-color:var(--orange);color:#111}
+.btn-main:hover{background:#ff8126;border-color:#ff8126}
+.btn-line{border-color:currentColor}.btn-line:hover{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn-wide{width:100%}
+.link{display:inline-block;padding:10px 0;background:none;border:0;color:inherit;font:500 16px/1.4 Inter,sans-serif;text-decoration:underline;text-decoration-thickness:2px;text-decoration-color:var(--orange);text-underline-offset:5px;cursor:pointer;text-align:left}
+.link:hover{text-decoration-color:currentColor}
+.cta{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center}
+
+.top{position:sticky;top:0;z-index:10;background:var(--ink);color:#fff}
+.top-in{display:flex;align-items:center;justify-content:space-between;min-height:68px;gap:24px}
+.logo img{width:190px}
+nav{display:flex;align-items:center;gap:26px}
+nav a:not(.btn){color:#fff;text-decoration:none;font-size:15px;font-weight:500;padding:10px 0}nav a:not(.btn):hover{color:var(--orange)}
+nav .btn{min-height:42px;font-size:15px}.top .btn-line:hover,.kits .btn-line:hover,.visit .btn-line:hover{background:#fff;color:#111;border-color:#fff}
+.menu-btn{display:none;min-height:44px;padding:0 14px;border:2px solid #fff;background:none;color:#fff;font:500 15px Inter,sans-serif}
+
+.hero{background:var(--ink);color:#fff}
+.hero-in{display:grid;grid-template-columns:1.05fr 1fr;gap:clamp(32px,5vw,72px);align-items:center;padding-block:clamp(40px,5vw,72px)}
+h1{font-size:clamp(76px,12vw,168px);line-height:.86}h1 span{color:var(--orange)}
+.tagline{font:400 clamp(24px,2.6vw,34px)/1.1 "Bebas Neue",sans-serif;text-transform:uppercase;margin-top:24px}
+.lead{max-width:44ch;margin:14px 0 28px;color:#d6d6d6;font-size:18px}
+.hero-photos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hero-photos img{width:100%;aspect-ratio:1;object-fit:cover}
+
+.proof{background:var(--orange);color:#111}
+.proof ul{display:flex;justify-content:space-between;gap:8px 32px;padding-block:18px}
+.proof li{font:400 clamp(24px,2.7vw,36px)/1 "Bebas Neue",sans-serif;text-transform:uppercase}
+
+.head{display:grid;grid-template-columns:1.6fr 1fr;gap:12px 40px;align-items:end;margin-bottom:clamp(28px,4vw,48px)}
+.head p{color:var(--grey);max-width:46ch}.head-2{margin-top:clamp(64px,9vw,112px)}
+.board li{display:grid;grid-template-columns:1.25fr 1.5fr 200px auto;gap:8px 28px;align-items:center;padding:20px 0;border-top:2px solid var(--ink)}
+.board li:last-child{border-bottom:2px solid var(--ink)}
+.board h3{font-size:clamp(34px,3.6vw,48px)}.board p{color:var(--grey)}
+.price{display:block;font-weight:500}.price b{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}.price small{display:block;font-size:14px;color:var(--grey)}
+.badge{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;background:var(--soft);font-size:15px;font-weight:500;color:#111;text-decoration:none}.badge:hover{background:var(--orange)}
+.board li:has(.badge)>.link{display:none}.board li:has(.badge) .price{grid-column:3/-1;justify-self:end}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--gap)}
+.tiles li{display:flex;flex-direction:column;gap:12px}
+.tiles svg{width:100%;background:var(--soft);padding:26px 0;height:236px}
+.tiles .btn{margin-top:auto}
+#more-prices{margin-top:48px}#more-prices li{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-top:1px solid var(--line)}
+
+.kits{background:var(--ink);color:#fff}.kits .head p,.kits .price small,.kit-info p{color:#c9c9c9}
+.kits li{display:grid;grid-template-columns:1.7fr 1fr;gap:20px 48px;align-items:center;padding:30px 0;border-top:1px solid #444}
+.pair{display:flex;align-items:center;flex-wrap:wrap;gap:0 .16em;font:400 clamp(52px,7.6vw,104px)/.95 "Bebas Neue",sans-serif;text-transform:uppercase}
+.pair img{width:.78em}
+.kit-info{display:grid;gap:10px;justify-items:start}
+.kit-info:has(.badge)>.btn{display:none}
+
+.studio{display:grid;grid-template-columns:1.25fr 1fr;gap:clamp(24px,4vw,56px);align-items:start}
+.stage{background:var(--soft)}#canvas{width:100%;touch-action:pan-y}
+.tools{display:grid;gap:20px}
+label,legend,.lab{font-weight:500;font-size:15px}
+select,input:not([type=range],[type=radio],[type=file]),textarea{display:block;width:100%;min-height:50px;margin-top:6px;padding:11px 14px;border:1.5px solid #767676;border-radius:0;background:#fff;color:#111;font:400 16px/1.4 Inter,sans-serif}
+select{appearance:none;padding-right:40px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%23111' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 14px center}
+input[type=date]{appearance:none;-webkit-appearance:none}
+textarea{resize:vertical}
+.seg div{display:flex;margin-top:6px}.seg button{flex:1;min-height:46px;border:1.5px solid #767676;background:#fff;color:#111;font:500 15px Inter,sans-serif;text-transform:capitalize;cursor:pointer}.seg button+button{border-left:0}.seg button[aria-pressed=true]{background:#111;color:#fff;border-color:#111}
+.swatches div{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}.swatches button{width:44px;height:44px;border:1.5px solid #767676;cursor:pointer}.swatches button[aria-pressed=true]{outline:3px solid var(--orange);outline-offset:3px}
+.file{display:block;margin-top:6px;padding:18px;border:2px dashed #767676;cursor:pointer;overflow-wrap:anywhere}.file:hover{border-color:var(--orange)}.file b,.file span{display:block}.file span{font-weight:400;font-size:14px;color:var(--grey)}
+.file.has{border-style:solid;border-color:#111}
+.place{display:grid;grid-template-columns:1fr 1fr;gap:14px 24px}.place .link{grid-column:1/-1}
+input[type=range]{display:block;width:100%;height:36px;margin:0;accent-color:var(--orange)}
+.msg:empty{display:none}.fine{font-size:14px;color:var(--grey)}
+
+.work{background:var(--soft)}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:28px}
+.filters button{min-height:44px;padding:0 16px;border:1.5px solid #111;background:none;color:#111;font:500 15px Inter,sans-serif;cursor:pointer}.filters button[aria-pressed=true]{background:#111;color:#fff}
+.gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--gap)}
+.gallery img{width:100%;aspect-ratio:4/3;object-fit:cover;background:#ddd}.gallery p{margin-top:10px;font-weight:500}.gallery p small{display:block;font-weight:400;font-size:14px;color:var(--grey)}
+.gallery .empty{display:grid;align-content:space-between;gap:28px;min-height:210px;padding:22px;background:#fff}.gallery .empty p{margin:0;font-weight:400;color:var(--grey)}
+
+.order-in{display:grid;grid-template-columns:1fr 1.35fr;gap:clamp(32px,6vw,88px);align-items:start}
+.order-side{position:sticky;top:100px;display:grid;gap:26px}
+.terms li{padding:14px 0;border-top:2px solid #111}.terms b{display:block;font:400 30px/1.05 "Bebas Neue",sans-serif;text-transform:uppercase}
+.modes{display:grid;grid-template-columns:1fr 1fr;margin-bottom:26px}
+.modes input{position:absolute;opacity:0}.modes label{position:relative;cursor:pointer}
+.modes label>span{display:block;height:100%;padding:16px 18px;border:2px solid #111;font-size:14px;font-weight:400}.modes b{display:block;font:400 28px/1.05 "Bebas Neue",sans-serif;text-transform:uppercase}
+.modes input:checked+span{background:#111;color:#fff}.modes input:focus-visible+span{outline:3px solid var(--orange);outline-offset:3px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}.field{min-width:0}.wide{grid-column:1/-1}
+.opt{font-weight:400;color:var(--grey)}
+form[data-mode=quick_order] .quote,form[data-mode=quote] .quick{display:none}
+.bad{border-color:#c62200!important;border-width:2px!important}.err{margin-top:6px;color:#b32000;font-size:14px;font-weight:500}
+#turnstile{min-height:65px;margin:24px 0 16px}.form-error{margin-bottom:16px;padding:14px 16px;border-left:4px solid #c62200;background:#fff1ee;font-weight:500}
+form .fine{margin-top:12px}#summary-text{margin-top:6px;padding:14px;background:var(--soft);font-size:15px;white-space:pre-line;overflow-wrap:anywhere}
+.done{border:2px solid #111;padding:clamp(22px,4vw,40px)}.done h3{font-size:46px;margin-bottom:18px}.done .ref{font:400 clamp(52px,8vw,84px)/1 "Bebas Neue",sans-serif;color:#111;border-bottom:8px solid var(--orange);display:inline-block;margin-bottom:24px}
+.done ol{padding-left:20px;display:grid;gap:10px;margin-bottom:26px;overflow-wrap:anywhere}
+
+.quotes{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(28px,4vw,56px);margin-top:44px}
+.quotes figure{border-top:8px solid var(--orange);padding-top:20px;display:flex;flex-direction:column;gap:20px}
+.quotes figcaption{margin-top:auto;color:var(--grey)}.quotes b{display:block;color:#111}
+.faq{padding-top:0}.faq-in{display:grid;grid-template-columns:1fr 1.6fr;gap:32px 64px}
+details{border-top:2px solid #111}details:last-child{border-bottom:2px solid #111}
+summary{padding:18px 40px 18px 0;font-size:18px;font-weight:500;cursor:pointer;list-style:none;position:relative}summary::-webkit-details-marker{display:none}
+summary::after{content:"";position:absolute;right:6px;top:24px;width:11px;height:11px;border:solid #111;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}details[open] summary::after{transform:rotate(225deg);top:30px}
+details p{padding:0 40px 20px 0;max-width:62ch;color:#333}
+
+.visit{background:var(--ink);color:#fff}.visit-in{display:grid;grid-template-columns:1.3fr 1fr;gap:40px 72px;align-items:end}
+.addr{font-size:20px;max-width:32ch;margin:20px 0 8px}.visit .cta{margin-top:24px}
+dl div{display:flex;justify-content:space-between;gap:20px;padding:16px 0;border-top:1px solid #444}dt{color:#c9c9c9}dd{font-weight:500;text-align:right}
+footer{background:var(--ink);color:#fff;border-top:1px solid #444;padding-block:40px}
+.foot{display:grid;grid-template-columns:1fr auto;gap:18px 40px;align-items:center}.foot img{width:240px}.foot-tag{text-align:right}
+.foot-links{display:flex;flex-wrap:wrap;gap:4px 24px}.foot-links a{color:#fff;padding:10px 0;text-underline-offset:5px}.copy{color:#b5b5b5;font-size:14px;text-align:right}
+
+@media(max-width:900px){
+.menu-btn{display:block}nav{display:none;position:absolute;left:0;right:0;top:68px;background:#111;flex-direction:column;align-items:stretch;gap:0;padding:8px var(--gap) 24px;border-top:1px solid #444}nav.open{display:flex}nav a:not(.btn){font-size:18px;padding:13px 0;border-bottom:1px solid #333}nav .btn{margin-top:18px;min-height:48px}
+.hero-in,.head,.studio,.order-in,.faq-in,.visit-in,.kits li{grid-template-columns:1fr}
+.hero-in{padding-top:36px}
+.board li{grid-template-columns:1fr auto;gap:8px 16px}.board p{grid-column:1/-1}.board li .price{align-self:center}.board li:has(.badge) .price{grid-column:1/-1;justify-self:start}
+.tiles,.gallery{grid-template-columns:1fr 1fr}.quotes{grid-template-columns:1fr}.order-side{position:static}}
+@media(max-width:560px){
+h1{font-size:clamp(72px,25vw,116px)}.lead{font-size:16px;margin-bottom:22px}.hero .btn-main{width:100%}
+.proof ul{flex-direction:column;gap:10px}
+.tiles{gap:32px 14px}.tiles svg{height:150px;padding:14px 0}.tiles h3{font-size:24px;min-height:2em}.tiles .btn{padding:0 10px}
+.gallery,.grid,.place{grid-template-columns:1fr}.wide{grid-column:auto}
+.modes label>span{padding:14px 12px}.modes b{font-size:23px}
+.foot{grid-template-columns:1fr}.foot-tag,.copy{text-align:left}.board li{padding:18px 0}
+dl div{flex-direction:column;gap:2px}dd{text-align:left}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
